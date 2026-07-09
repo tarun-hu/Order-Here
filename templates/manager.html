@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Dashboard - OrderHere</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #080c14;
+            --panel-bg: rgba(18, 24, 40, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --reject-gradient: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            --accent-color: #10b981;
+            --text-main: #f3f4f6;
+            --text-secondary: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 40px;
+            background-image: radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.06) 0%, transparent 40%),
+                              radial-gradient(circle at 90% 90%, rgba(239, 68, 68, 0.04) 0%, transparent 40%);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto 40px;
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #7928ca 0%, #ff0080 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 22px;
+            box-shadow: 0 4px 15px rgba(255, 0, 128, 0.3);
+        }
+
+        .brand-name {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #12c2e9 0%, #c471ed 50%, #f64f59 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .badge-count {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #34d399;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        /* 2-Column Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #orders-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .order-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 30px;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        .order-card.fade-out {
+            opacity: 0;
+            transform: scale(0.9) translateY(20px);
+        }
+
+        .order-meta {
+            border-right: 1px solid var(--border-color);
+            padding-right: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .order-id {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .thread-id {
+            font-size: 13px;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.04);
+            padding: 4px 10px;
+            border-radius: 8px;
+            width: fit-content;
+            font-family: monospace;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .items-header {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .items-table td {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            font-size: 15px;
+        }
+
+        .items-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .item-qty {
+            text-align: right;
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .order-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            justify-content: space-between;
+        }
+
+        .note-textarea {
+            width: 100%;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            resize: none;
+            transition: all 0.3s ease;
+        }
+
+        .note-textarea:focus {
+            border-color: rgba(16, 185, 129, 0.4);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.05);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn {
+            border: none;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-family: inherit;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .btn-approve {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);
+        }
+
+        .btn-approve:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-reject {
+            background: var(--reject-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-reject:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
+        }
+
+        .no-orders-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 60px 40px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        .checkmark-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            margin: 0 auto 20px;
+        }
+
+        /* Sidebar Panels (Inventory & History) */
+        .sidebar-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .sidebar-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 25px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .sidebar-header {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .inventory-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .inventory-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .stock-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .stock-high { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .stock-low { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .stock-empty { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        /* Styling scrollbar */
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .history-card {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 13px;
+        }
+
+        .history-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .history-status {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .hstatus-APPROVED, .hstatus-COOKING { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+        .hstatus-COMPLETED { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .hstatus-REJECTED, .hstatus-REJECTED_INFEASIBLE { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .tab-btn.active {
+            color: var(--accent-color);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="brand-section">
+            <div class="brand-logo">M</div>
+            <div>
+                <h1 class="brand-name">Manager Console</h1>
+                <p class="subtitle">Human-in-the-loop review queue</p>
+            </div>
+        </div>
+        <div class="badge-count" id="queue-badge">Pending: 0 | Cooking: 0</div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Left Column: Pending / Cooking orders queue -->
+        <div>
+            <div class="tabs-header" style="display: flex; gap: 15px; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <button class="tab-btn active" id="tab-pending" onclick="switchTab('pending')">Pending Approval (0)</button>
+                <button class="tab-btn" id="tab-cooking" onclick="switchTab('cooking')">Active Kitchen (0)</button>
+            </div>
+            <div id="orders-container">
+                <!-- Orders will load dynamically -->
+            </div>
+        </div>
+
+        <!-- Right Column: Sidebar (Inventory & History) -->
+        <div class="sidebar-container">
+            <!-- Live Inventory -->
+            <div class="sidebar-card">
+                <div class="sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Menu & Inventory</span>
+                    <button onclick="toggleAddItemForm()" style="background: var(--accent-color); border: none; color: black; font-size: 18px; font-weight: 800; cursor: pointer; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);">+</button>
+                </div>
+                <!-- Add Item Form (Hidden by default) -->
+                <div id="add-item-form" style="display: none; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; margin-bottom: 15px; flex-direction: column; gap: 10px;">
+                    <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--accent-color);">Add New Menu Item</div>
+                    <input type="text" id="add-item-name" placeholder="Item Name (e.g. Tacos)" style="width: 100%; padding: 8px; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-family: inherit; font-size: 13px; outline: none;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <input type="number" id="add-item-price" placeholder="Price (₹)" style="width: 100%; padding: 8px; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-family: inherit; font-size: 13px; outline: none;">
+                        <input type="number" id="add-item-qty" placeholder="Stock Qty" style="width: 100%; padding: 8px; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-family: inherit; font-size: 13px; outline: none;">
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 5px;">
+                        <button onclick="toggleAddItemForm()" style="background: none; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; padding: 4px 10px; border-radius: 4px; cursor: pointer;">Cancel</button>
+                        <button onclick="submitAddItem()" style="background: var(--accent-color); border: none; color: black; font-weight: 600; font-size: 11px; padding: 4px 12px; border-radius: 4px; cursor: pointer;">Add Item</button>
+                    </div>
+                </div>
+                <div id="inventory-container" class="inventory-list">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+
+            <!-- Order History -->
+            <div class="sidebar-card">
+                <div class="sidebar-header">Order History</div>
+                <div id="history-container" class="history-list">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById("orders-container");
+        const badge = document.getElementById("queue-badge");
+        
+        let currentTab = 'pending';
+        let pendingCount = 0;
+        let cookingCount = 0;
+        let isEditingOrAdding = false;
+
+        async function updateTabCounts() {
+            try {
+                const pendingRes = await fetch("/api/manager/pending");
+                const pendingOrders = await pendingRes.json();
+                pendingCount = pendingOrders.length;
+                document.getElementById("tab-pending").innerText = `Pending Approval (${pendingCount})`;
+
+                const cookingRes = await fetch("/api/manager/cooking");
+                const cookingOrders = await cookingRes.json();
+                cookingCount = cookingOrders.length;
+                document.getElementById("tab-cooking").innerText = `Active Kitchen (${cookingCount})`;
+
+                badge.innerText = `Pending: ${pendingCount} | Cooking: ${cookingCount}`;
+            } catch (err) {
+                console.error("Error updating tab counts:", err);
+            }
+        }
+
+        async function loadOrders() {
+            await updateTabCounts();
+            if (currentTab === 'pending') {
+                await loadPendingOrders();
+            } else {
+                await loadCookingOrders();
+            }
+        }
+
+        async function loadPendingOrders() {
+            try {
+                const response = await fetch("/api/manager/pending");
+                const orders = await response.json();
+                
+                if (orders.length === 0) {
+                    container.innerHTML = `
+                        <div class="no-orders-card">
+                            <div class="checkmark-icon">&check;</div>
+                            <h2 style="color: var(--text-main); margin-bottom: 8px;">All caught up!</h2>
+                            <p>No customer orders are currently waiting for approval.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = "";
+                orders.forEach(order => {
+                    let itemsHtml = "";
+                    order.items.forEach(item => {
+                        itemsHtml += `
+                            <tr>
+                                <td>${item.name}</td>
+                                <td class="item-qty">x${item.qty}</td>
+                            </tr>
+                        `;
+                    });
+
+                    html += `
+                        <div class="order-card" id="card-${order.order_id}">
+                            <div class="order-meta">
+                                <div>
+                                    <div class="order-id">Order #${order.order_id}</div>
+                                    <div class="thread-id">thread_${order.customer_thread_id.substring(0, 8)}...</div>
+                                    <div class="items-header">Order Items</div>
+                                    <table class="items-table">
+                                        ${itemsHtml}
+                                    </table>
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-secondary); margin-top: 15px;">
+                                    Submitted: ${new Date(order.created_at).toLocaleTimeString('en-IN')}
+                                </div>
+                            </div>
+                            <div class="order-actions">
+                                <div>
+                                    <div class="items-header" style="margin-bottom: 8px;">Manager Feedback / Decision Notes</div>
+                                    <textarea id="note-${order.order_id}" class="note-textarea" placeholder="Provide reason on rejection, or remarks for approval..."></textarea>
+                                </div>
+                                <div class="btn-group">
+                                    <button class="btn btn-reject" onclick="submitDecision('${order.order_id}', 'reject')">Reject</button>
+                                    <button class="btn btn-approve" onclick="submitDecision('${order.order_id}', 'approve')">Approve</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+            } catch (err) {
+                console.error("Error loading pending orders:", err);
+            }
+        }
+
+        async function loadCookingOrders() {
+            try {
+                const response = await fetch("/api/manager/cooking");
+                const orders = await response.json();
+                
+                if (orders.length === 0) {
+                    container.innerHTML = `
+                        <div class="no-orders-card">
+                            <div class="checkmark-icon">&check;</div>
+                            <h2 style="color: var(--text-main); margin-bottom: 8px;">Kitchen is idle</h2>
+                            <p>No orders are currently in preparation. Approve some orders to get them cooking!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = "";
+                orders.forEach(order => {
+                    let itemsHtml = "";
+                    order.items.forEach(item => {
+                        itemsHtml += `
+                            <tr>
+                                <td>${item.name}</td>
+                                <td class="item-qty">x${item.qty}</td>
+                            </tr>
+                        `;
+                    });
+
+                    html += `
+                        <div class="order-card" id="card-${order.order_id}">
+                            <div class="order-meta">
+                                <div>
+                                    <div class="order-id">Order #${order.order_id}</div>
+                                    <div class="thread-id">thread_${order.customer_thread_id.substring(0, 8)}...</div>
+                                    <div class="items-header">Order Items</div>
+                                    <table class="items-table">
+                                        ${itemsHtml}
+                                    </table>
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-secondary); margin-top: 15px;">
+                                    Approved: ${new Date(order.updated_at).toLocaleTimeString('en-IN')}
+                                </div>
+                            </div>
+                            <div class="order-actions" style="justify-content: center; align-items: center;">
+                                <button class="btn btn-approve" onclick="completeOrder('${order.order_id}')" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                    &check; Handover & Complete
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+            } catch (err) {
+                console.error("Error loading cooking orders:", err);
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById("tab-pending").classList.toggle("active", tab === 'pending');
+            document.getElementById("tab-cooking").classList.toggle("active", tab === 'cooking');
+            loadOrders();
+        }
+
+        async function submitDecision(orderId, decision) {
+            const noteInput = document.getElementById(`note-${orderId}`);
+            const note = noteInput.value.trim();
+            
+            if (decision === 'reject' && !note) {
+                alert("Please write a rejection note before rejecting.");
+                return;
+            }
+
+            const card = document.getElementById(`card-${orderId}`);
+            card.classList.add("fade-out");
+
+            try {
+                const response = await fetch(`/manager/${orderId}/decision`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ decision: decision, note: note })
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok || !result.success) {
+                    alert(result.reason || "Error submitting decision.");
+                    card.classList.remove("fade-out");
+                    return;
+                }
+                
+                setTimeout(() => {
+                    loadOrders();
+                    loadInventory();
+                    loadHistory();
+                }, 500);
+
+            } catch (err) {
+                console.error("Error sending manager decision:", err);
+                card.classList.remove("fade-out");
+                alert("Connection error while submitting decision.");
+            }
+        }
+
+        async function completeOrder(orderId) {
+            const card = document.getElementById(`card-${orderId}`);
+            card.classList.add("fade-out");
+
+            try {
+                const response = await fetch(`/manager/${orderId}/complete`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok || !result.success) {
+                    alert(result.reason || "Error completing order.");
+                    card.classList.remove("fade-out");
+                    return;
+                }
+                
+                setTimeout(() => {
+                    loadOrders();
+                    loadInventory();
+                    loadHistory();
+                }, 500);
+            } catch (err) {
+                console.error("Error completing order:", err);
+                card.classList.remove("fade-out");
+                alert("Connection error while completing order.");
+            }
+        }
+
+        async function loadInventory() {
+            if (isEditingOrAdding) return;
+
+            try {
+                const response = await fetch("/api/manager/inventory");
+                const items = await response.json();
+                const inventoryContainer = document.getElementById("inventory-container");
+                
+                let html = "";
+                items.forEach(item => {
+                    let stockClass = "stock-high";
+                    if (item.available_qty === 0) {
+                        stockClass = "stock-empty";
+                    } else if (item.available_qty <= 5) {
+                        stockClass = "stock-low";
+                    }
+                    
+                    html += `
+                        <div class="inventory-item" id="item-row-${item.item_id}" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 8px;">
+                            <div id="item-view-${item.item_id}" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <div>
+                                    <span style="font-weight:600; font-size: 15px;">${item.name}</span>
+                                    <span style="color:var(--text-secondary); margin-left:8px; font-size: 13px;">₹${item.price}</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span class="stock-badge ${stockClass}">${item.available_qty} left</span>
+                                    <button onclick="enableEditMode(${item.item_id}, '${item.name.replace(/'/g, "\\'")}', ${item.price}, ${item.available_qty})" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 14px;" title="Edit Item">&#9998;</button>
+                                    <button onclick="deleteMenuItem(${item.item_id}, '${item.name.replace(/'/g, "\\'")}')" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 14px;" title="Delete Item">&times;</button>
+                                </div>
+                            </div>
+                            
+                            <div id="item-edit-${item.item_id}" style="display: none; flex-direction: column; gap: 8px; width: 100%;">
+                                <input type="text" id="edit-name-${item.item_id}" style="width: 100%; padding: 6px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-size: 13px; font-family: inherit;">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <input type="number" id="edit-price-${item.item_id}" placeholder="Price" style="width: 100%; padding: 6px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-size: 13px; font-family: inherit;">
+                                    <input type="number" id="edit-qty-${item.item_id}" placeholder="Stock" style="width: 100%; padding: 6px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-size: 13px; font-family: inherit;">
+                                </div>
+                                <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px;">
+                                    <button onclick="disableEditMode(${item.item_id})" style="background: none; border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer;">Cancel</button>
+                                    <button onclick="submitEditItem(${item.item_id})" style="background: var(--accent-color); border: none; color: black; font-weight: 600; font-size: 11px; padding: 3px 10px; border-radius: 4px; cursor: pointer;">Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                inventoryContainer.innerHTML = html;
+            } catch (err) {
+                console.error("Error loading inventory:", err);
+            }
+        }
+
+        function toggleAddItemForm() {
+            const form = document.getElementById("add-item-form");
+            if (form.style.display === "none") {
+                isEditingOrAdding = true;
+                form.style.display = "flex";
+                document.getElementById("add-item-name").focus();
+            } else {
+                isEditingOrAdding = false;
+                form.style.display = "none";
+                clearAddItemFields();
+            }
+        }
+
+        function clearAddItemFields() {
+            document.getElementById("add-item-name").value = "";
+            document.getElementById("add-item-price").value = "";
+            document.getElementById("add-item-qty").value = "";
+        }
+
+        async function submitAddItem() {
+            const name = document.getElementById("add-item-name").value.trim();
+            const priceVal = document.getElementById("add-item-price").value;
+            const qtyVal = document.getElementById("add-item-qty").value;
+
+            if (!name || !priceVal || !qtyVal) {
+                alert("Please fill in all menu item fields.");
+                return;
+            }
+
+            const price = parseFloat(priceVal);
+            const available_qty = parseInt(qtyVal);
+
+            try {
+                const response = await fetch("/api/manager/menu/add", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, price, available_qty })
+                });
+
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    isEditingOrAdding = false;
+                    toggleAddItemForm();
+                    loadInventory();
+                } else {
+                    alert(result.detail || "Error adding menu item.");
+                }
+            } catch (err) {
+                console.error("Error adding item:", err);
+                alert("Connection error adding item.");
+            }
+        }
+
+        function enableEditMode(itemId, name, price, qty) {
+            isEditingOrAdding = true;
+            document.getElementById(`item-view-${itemId}`).style.display = "none";
+            
+            const editDiv = document.getElementById(`item-edit-${itemId}`);
+            editDiv.style.display = "flex";
+            
+            document.getElementById(`edit-name-${itemId}`).value = name;
+            document.getElementById(`edit-price-${itemId}`).value = price;
+            document.getElementById(`edit-qty-${itemId}`).value = qty;
+        }
+
+        function disableEditMode(itemId) {
+            isEditingOrAdding = false;
+            document.getElementById(`item-view-${itemId}`).style.display = "flex";
+            document.getElementById(`item-edit-${itemId}`).style.display = "none";
+            loadInventory();
+        }
+
+        async function submitEditItem(itemId) {
+            const name = document.getElementById(`edit-name-${itemId}`).value.trim();
+            const priceVal = document.getElementById(`edit-price-${itemId}`).value;
+            const qtyVal = document.getElementById(`edit-qty-${itemId}`).value;
+
+            if (!name || !priceVal || !qtyVal) {
+                alert("Please fill in all fields.");
+                return;
+            }
+
+            const price = parseFloat(priceVal);
+            const available_qty = parseInt(qtyVal);
+
+            try {
+                const response = await fetch(`/api/manager/menu/edit/${itemId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, price, available_qty })
+                });
+
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    isEditingOrAdding = false;
+                    loadInventory();
+                } else {
+                    alert(result.detail || "Error updating item.");
+                }
+            } catch (err) {
+                console.error("Error updating item:", err);
+                alert("Connection error updating item.");
+            }
+        }
+
+        async function deleteMenuItem(itemId, name) {
+            if (!confirm(`Are you sure you want to delete '${name}' from the menu?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/manager/menu/delete/${itemId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    loadInventory();
+                } else {
+                    alert(result.detail || "Error deleting item.");
+                }
+            } catch (err) {
+                console.error("Error deleting item:", err);
+                alert("Connection error deleting item.");
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch("/api/manager/history");
+                const orders = await response.json();
+                const historyContainer = document.getElementById("history-container");
+                
+                if (orders.length === 0) {
+                    historyContainer.innerHTML = `<div style="text-align:center; color:var(--text-secondary); padding: 20px 0;">No completed orders yet.</div>`;
+                    return;
+                }
+
+                let html = "";
+                orders.forEach(order => {
+                    let itemsText = order.items.map(i => `${i.name} (x${i.qty})`).join(", ");
+                    let displayStatus = order.status.replace("_", " ");
+                    let noteHtml = order.manager_note ? `<div style="color:var(--text-secondary); margin-top:6px; font-style:italic; line-height: 1.3;">Note: ${order.manager_note}</div>` : "";
+                    
+                    html += `
+                        <div class="history-card">
+                            <div class="history-meta">
+                                <span style="font-weight:600; color:var(--text-main);">Order #${order.order_id}</span>
+                                <span class="history-status hstatus-${order.status}">${displayStatus}</span>
+                            </div>
+                            <div style="color:var(--text-secondary);">${itemsText}</div>
+                            ${noteHtml}
+                        </div>
+                    `;
+                });
+                historyContainer.innerHTML = html;
+            } catch (err) {
+                console.error("Error loading history:", err);
+            }
+        }
+
+        // Init loads and polls
+        loadOrders();
+        loadInventory();
+        loadHistory();
+        
+        setInterval(loadOrders, 4000);
+        setInterval(loadInventory, 4000);
+        setInterval(loadHistory, 4000);
+    </script>
+</body>
+</html>
